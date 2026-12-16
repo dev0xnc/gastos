@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101114">
+  <meta name="description" content="Registro compartido de gastos del hogar.">
+  <title>CasaGastos</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="CasaGastos inicio">
+        <span class="brand-mark">⌂</span>
+        <span>Casa<span class="brand-light">Gastos</span></span>
+      </a>
+      <div class="connection"><span id="connectionDot" class="dot"></span><span id="connectionText">Conectando…</span></div>
+    </header>
+
+    <main>
+      <section class="welcome">
+        <div>
+          <p class="eyebrow" id="todayLabel">CONTROL DEL HOGAR</p>
+          <h1>Gastos de la casa<span class="accent">.</span></h1>
+          <p class="muted">Todo lo que se registra, queda compartido con los demás.</p>
+        </div>
+        <div class="month-chip" id="monthChip">—</div>
+      </section>
+
+      <section class="summary-grid">
+        <article class="stat-card stat-primary">
+          <div class="stat-head"><span>Gastado hoy</span><span class="stat-icon">↗</span></div>
+          <strong id="todayTotal">$ 0</strong>
+          <small id="todayCount">0 movimientos</small>
+        </article>
+        <article class="stat-card">
+          <div class="stat-head"><span>Este mes</span><span class="stat-icon">▦</span></div>
+          <strong id="monthTotal">$ 0</strong>
+          <small id="monthCount">0 movimientos</small>
+        </article>
+        <article class="stat-card">
+          <div class="stat-head"><span>Día seleccionado</span><span class="stat-icon">◷</span></div>
+          <strong id="selectedTotal">$ 0</strong>
+          <small id="selectedCount">0 movimientos</small>
+        </article>
+      </section>
+
+      <section class="main-grid">
+        <div class="panel calendar-panel">
+          <div class="panel-heading">
+            <div><p class="eyebrow">PLANIFICACIÓN</p><h2>Calendario</h2></div>
+            <div class="calendar-controls">
+              <button class="icon-btn" id="prevMonth" aria-label="Mes anterior">‹</button>
+              <button class="icon-btn" id="nextMonth" aria-label="Mes siguiente">›</button>
+            </div>
+          </div>
+          <div class="calendar-title"><strong id="calendarMonth">—</strong><button class="text-btn" id="goToday">Hoy</button></div>
+          <div class="weekdays"><span>LUN</span><span>MAR</span><span>MIÉ</span><span>JUE</span><span>VIE</span><span>SÁB</span><span>DOM</span></div>
+          <div class="calendar-days" id="calendarDays"></div>
+          <div class="calendar-legend"><span><i class="legend-dot"></i> Día con gastos</span><span><i class="legend-ring"></i> Seleccionado</span></div>
+        </div>
+
+        <div class="panel add-panel">
+          <div class="panel-heading">
+            <div><p class="eyebrow">NUEVO MOVIMIENTO</p><h2>Agregar gasto</h2></div>
+            <span class="add-symbol">＋</span>
+          </div>
+          <form id="expenseForm">
+            <label>¿En qué se gastó?
+              <input id="description" maxlength="90" placeholder="Ej. Compra del supermercado" required>
+            </label>
+            <div class="form-row">
+              <label>Importe
+                <div class="amount-wrap"><span>$</span><input id="amount" type="number" min="0.01" step="0.01" placeholder="0,00" required></div>
+              </label>
+              <label>Categoría
+                <select id="category">
+                  <option>Alimentos</option><option>Servicios</option><option>Transporte</option>
+                  <option>Hogar</option><option>Salud</option><option>Educación</option>
+                  <option>Ocio</option><option>Otros</option>
+                </select>
+              </label>
+            </div>
+            <div class="form-row">
+              <label>Quién lo registró
+                <input id="person" maxlength="40" placeholder="Ej. Mamá, Juan..." required>
+              </label>
+              <label>Fecha
+                <input id="expenseDate" type="date" required>
+              </label>
+            </div>
+            <label>Nota <span class="optional">(opcional)</span>
+              <input id="note" maxlength="180" placeholder="Detalle adicional">
+            </label>
+            <div class="form-actions">
+              <button class="primary-btn" id="submitExpense" type="submit">Guardar gasto <span>→</span></button>
+              <button class="cancel-btn hidden" id="cancelEdit" type="button">Cancelar edición</button>
+            </div>
+            <p class="form-feedback" id="formFeedback" role="status"></p>
+          </form>
+        </div>
+      </section>
+
+      <section class="panel movements-panel">
+        <div class="panel-heading movements-heading">
+          <div><p class="eyebrow">REGISTRO COMPARTIDO</p><h2 id="listTitle">Movimientos de hoy</h2></div>
+          <span class="count-pill" id="listCount">0 gastos</span>
+        </div>
+        <div id="expenseList" class="expense-list">
+          <div class="empty-state"><span>◌</span><strong>Todavía no hay gastos</strong><p>Cuando agreguen un movimiento, aparecerá acá.</p></div>
+        </div>
+      </section>
+
+      <footer>
+        <span>CasaGastos</span><span>Los cambios se sincronizan entre todos los dispositivos.</span>
+      </footer>
+    </main>
+  </div>
+
+  <dialog id="editDialog" class="edit-dialog">
+    <form id="editForm" method="dialog">
+      <div class="panel-heading"><div><p class="eyebrow">MODIFICAR REGISTRO</p><h2>Editar gasto</h2></div><button class="icon-btn" value="cancel" aria-label="Cerrar">×</button></div>
+      <input id="editId" type="hidden">
+      <label>Descripción<input id="editDescription" maxlength="90" required></label>
+      <div class="form-row">
+        <label>Importe<div class="amount-wrap"><span>$</span><input id="editAmount" type="number" min="0.01" step="0.01" required></div></label>
+        <label>Categoría<select id="editCategory"><option>Alimentos</option><option>Servicios</option><option>Transporte</option><option>Hogar</option><option>Salud</option><option>Educación</option><option>Ocio</option><option>Otros</option></select></label>
+      </div>
+      <div class="form-row">
+        <label>Quién lo registró<input id="editPerson" maxlength="40" required></label>
+        <label>Fecha<input id="editDate" type="date" required></label>
+      </div>
+      <label>Nota<input id="editNote" maxlength="180"></label>
+      <div class="form-actions"><button class="primary-btn" type="submit">Guardar cambios →</button><button class="cancel-btn" id="deleteExpense" type="button">Eliminar gasto</button></div>
+      <p class="form-feedback" id="editFeedback" role="status"></p>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status"></div>
+</body>
+</html>
